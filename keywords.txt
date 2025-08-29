@@ -12,14 +12,10 @@ SensirionI2cSgp43	KEYWORD1
 # Methods and Functions (KEYWORD2)
 #######################################
 
-measureSetMultipixelTemperature	KEYWORD2
-executeConditioning	KEYWORD2
-measureSetMultipixelTicks	KEYWORD2
-measureRawSignals	KEYWORD2
+measureAndSetTemperatures	KEYWORD2
 executeSelfTest	KEYWORD2
-turnHeaterOff	KEYWORD2
 getSerialNumber	KEYWORD2
-signalSraw	KEYWORD2
+turnHeaterOff	KEYWORD2
 
 #######################################
 # Instances (KEYWORD2)
