@@ -1,7 +1,8 @@
 # Sensirion I²C SGP43 Arduino Library
 
-This is the Sensirion SGP43 library for Arduino allowing you to 
-communicate with a SGP43 sensor over I²C.
+This is the Sensirion SGP43 library for Arduino allowing you to
+communicate with a SGP43 sensor
+over I²C.
 
 <img src="images/sensor_sgp41.jpg" width="300px">
 
@@ -27,18 +28,18 @@ the Library Manager via
 Search for the `Sensirion I2C SGP43` library in the `Filter
 your search...` field and install it by clicking the `install` button.
 
-If you cannot find it in the library manager, download the latest release as .zip file 
+If you cannot find it in the library manager, download the latest release as .zip file
 and add it to your [Arduino IDE](http://www.arduino.cc/en/main/software) via
 
 `Sketch` ➔ `Include Library` ➔ `Add .ZIP Library...`
 
-Don't forget to **install the dependencies** listed below the same way via library 
+Don't forget to **install the dependencies** listed below the same way via library
 manager or `Add .ZIP Library`
 
 #### Dependencies
 * [Sensirion Core](https://github.com/Sensirion/arduino-core)
 
-## Sensor wiring
+## Connect the sensor
 
 Use the following pin description to connect your SGP43 to the standard I²C bus of your Arduino board:
 
@@ -47,11 +48,11 @@ Use the following pin description to connect your SGP43 to the standard I²C bus
 | *Pin* | *Cable Color* | *Name* | *Description*  | *Comments* |
 |-------|---------------|:------:|----------------|------------|
 | 1 | red | VDD | Supply Voltage | 1.7V to 3.6V
-| 2 | black | GND | Ground | 
-| 3 | green | SDA | I2C: Serial data input / output | 
-| 4 | blue | NC | Do not connect | 
+| 2 | black | GND | Ground |
+| 3 | green | SDA | I2C: Serial data input / output |
+| 4 | blue | NC | Do not connect |
 | 5 |  | VDDH |  | Supply voltage hotplate; see data sheet on how to connect.
-| 6 | yellow | SCL | I2C: Serial clock input | 
+| 6 | yellow | SCL | I2C: Serial clock input |
 
 
 
@@ -82,6 +83,7 @@ You will find pinout schematics for recommended board models below:
 
 
 
+
 <details><summary>Arduino Nano</summary>
 <p>
 
@@ -98,6 +100,7 @@ You will find pinout schematics for recommended board models below:
 <img src="images/Arduino-Nano-i2c-pinout-3.3V.png" width="600px">
 </p>
 </details>
+
 
 
 
@@ -120,6 +123,7 @@ You will find pinout schematics for recommended board models below:
 
 
 
+
 <details><summary>Arduino Mega 2560</summary>
 <p>
 
@@ -136,6 +140,7 @@ You will find pinout schematics for recommended board models below:
 <img src="images/Arduino-Mega-2560-Rev3-i2c-pinout-3.3V.png" width="600px">
 </p>
 </details>
+
 
 
 
@@ -157,11 +162,12 @@ You will find pinout schematics for recommended board models below:
 </details>
 
 
+
 ## Quick Start
 
 1. Install the libraries and dependencies according to [Installation of the library](#installation-of-the-library)
 
-2. Connect the SGP43 sensor to your Arduino as explained in [Sensor wiring](#sensor-wiring)
+2. Connect the SGP43 sensor to your Arduino as explained in [Connect the sensor](#connect-the-sensor)
 
 3. Open the `exampleUsage` sample project within the Arduino IDE:
 
@@ -179,12 +185,6 @@ You will find pinout schematics for recommended board models below:
 
 **Contributions are welcome!**
 
-We develop and test this driver using our company internal tools (version
-control, continuous integration, code review etc.) and automatically
-synchronize the master branch with GitHub. But this doesn't mean that we don't
-respond to issues or don't accept pull requests on GitHub. In fact, you're very
-welcome to open issues or create pull requests :)
-
 This Sensirion library uses
 [`clang-format`](https://releases.llvm.org/download.html) to standardize the
 formatting of all our `.cpp` and `.h` files. Make sure your contributions are
@@ -198,7 +198,7 @@ clang-format -i src/*.cpp src/*.h
 
 Note that differences from this formatting will result in a failed build until
 they are fixed.
-
+:
 
 ## License
 
