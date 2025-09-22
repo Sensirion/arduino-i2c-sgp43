@@ -1,6 +1,8 @@
-#include "t_profile.h"
+#pragma once
 
-static constexpr TStep TProfile[] = {
+#include "tprofile.h"
+
+inline constexpr TStep TProfile[] = {
   {400, 400, 400, 400},
   {400, 400, 400, 400},
   {400, 400, 400, 400},
@@ -82,7 +84,3 @@ static constexpr TStep TProfile[] = {
   {100, 100, 100, 100},
   {100, 100, 100, 100}
 };
-
-const TStep& getTProfileStep(size_t index) {
-  return TProfile[index];
-}
