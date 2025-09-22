@@ -1,11 +1,16 @@
-# EdfConverter
+# EDF Writer
 
-This example converts a logoutput from the Arduino measurement into an edf file which can be read by Sensirion's DataViewer. DataViewer is integrated into [ControlCenter](https://sensirion.com/products/sensor-evaluation/control-center).
-
-> **Note:** The Arduino SerialMonitor does not have inifnite size and copying log output is not easy. It is recomendend to use an other serial plotter like [this](https://marketplace.visualstudio.com/items?itemName=ms-vscode.vscode-serial-monitor) VSCode extension
+This example converts a logoutput from the Arduino measurement into an EDF file which can be read by Sensirion's DataViewer. DataViewer is integrated into [ControlCenter](https://sensirion.com/products/sensor-evaluation/control-center).
 
 ## Usage:
 
-1. Run the Arduino script and record data as long as you want.
-2. Copy the Arduino log output into a new .txt file
-3. Use the [Python script](./py_scripts/edfWriter/README.md)
+1. Compile the Arduino script and upload it to the microcontroller.
+2. Check on which port the Arduino is connected to.
+2. Run the [Python script](./py_scripts/edfWriter/README.md)
+
+## Add New Temperature Profile
+
+1. Go to [tRampLogger](./tRampLogger/).
+2. Copy the default_tprofile.h and rename it.
+3. Edit the array.
+4. Change the include in the .ino file to your new file.

@@ -1,17 +1,16 @@
 # SGP43 EDF Writer
 This script converts the log output form the Arduino into an EDF file.
 
-## Custom data processing
+## Start Script
 
-Use these functions to parse the log output and convert it to an EDF file. In between, you can process the data as needed:
-* `get_loops()`: Parse Arduino log output.
-* `write_edf()`: Generate an EDF file.
-* `get_epoch_UTC().total_seconds()`: Returns the Epoch UTC in seconds. This is used by DataViewer as the absolute timestamp for a data point.
+Start the script with this command:
 
-## Direct convertion to an EDF file
+`python main.py`
 
-Use this command to convert the log output as it is directly into an EDF file:
+Arguments:
+- `--port`: Port where the microcontroller is attached. [**required**]
+- `--path`: Path to the folder where the output file will be generated. [**optional**, default: current folder]
+- `--baud`: VCP transmission speed (baudrate). [**optional**, default: 115200]
+- `--tz`: Your local timezone. [**optional**, default: Europe/Zurich]
 
-`python edf_converter.py <Path to log output .txt file> <Path to output .edf file>`
-
-The output EDF file will be created if it does not already exist.
+A new EDF file will be created when it first detects a new loop. Each time a new loop is started, the previous loop is added directly to the EDF file.
