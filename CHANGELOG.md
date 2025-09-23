@@ -5,6 +5,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased] 
 
+## [0.1.1] - 2025-9-18
+
+### Added
+
+- EDF converter example
+
 ## [0.1.0] - 2025-8-28
 
 ### Changed
