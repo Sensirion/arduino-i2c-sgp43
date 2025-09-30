@@ -9,7 +9,6 @@ from typing import Generator
 
 import click
 import serial
-from pytz import tzinfo
 
 from temperature_profile import TemperatureStep, TemperatureProfileLoop
 
@@ -22,8 +21,7 @@ class LoopState(Enum):
 
 class SerialConsoleParser:
     def __init__(self,
-                 serial_port: serial.Serial,
-                 time_zone: tzinfo.DstTzInfo):
+                 serial_port: serial.Serial):
         self._serial = serial_port
         self._loop_id: int = 0
         # The epoch UTC offset of the measurement.
@@ -31,7 +29,6 @@ class SerialConsoleParser:
         self._epoch_utc_offset: float = 0.0
         self._tmp_steps: list[TemperatureStep] = []
         self._loops: list[TemperatureProfileLoop] = []
-        self._time_zone = time_zone
 
     def run(self, file_path: Path):
         """
@@ -69,7 +66,7 @@ class SerialConsoleParser:
     def _init_measurement(self, first_step: TemperatureStep):
         """Initialize the measurement once the first step is received."""
 
-        epoch_utc_now = datetime.now().astimezone(self._time_zone).timestamp()
+        epoch_utc_now = datetime.now().timestamp()
         self._epoch_utc_offset = epoch_utc_now - first_step.epoch_utc
         self._init_new_loop(
             TemperatureStep(data=first_step.data, epoch_utc=epoch_utc_now, step_id=first_step.step_id)

@@ -31,7 +31,6 @@ Arguments:
 - `--port`: Port where the microcontroller is attached. [**required**, e.g. USB1]
 - `--path`: Path to the folder where the output file will be generated. [**optional**, default: current folder]
 - `--baud`: VCP transmission speed (baud-rate). [**optional**, default: 115200]
-- `--tz`:   Your local timezone. [**optional**, default: Europe/Zurich]
 
 A new EDF file will be created when it first detects a new loop. Each time a new loop is started, the previous loop is
 added directly to the EDF file.
@@ -49,7 +48,6 @@ Start the script with this command:
 
 Arguments:
 -  `-p, --measurement-path PATH`:  Path to the measurement EDF file.  [**required**]
--  `--tz TEXT`:                    Your local timezone. [**optional**, default: Europe/Zurich]
 -  `-o, --output-path PATH`:       Path to write the predicted output EDF file. [**optional**, default: current path]
 -  `-c, --classifier-path PATH`:   Path to the pickled classifier. [**optional**, default: air_banana_coffee.clf]
 
