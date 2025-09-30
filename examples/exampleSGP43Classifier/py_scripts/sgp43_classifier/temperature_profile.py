@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
 
 import pandas as pd
 
@@ -13,14 +12,16 @@ class InvalidStepException(Exception):
 @dataclass
 class TemperatureStep:
     data: list[float]
-    rel_timestamp_s: float
+    epoch_utc: float  # The epoch UTC timestamp in seconds.
     step_id: int
 
+    def as_list(self) -> list[float | int]:
+        return [self.epoch_utc] + self.data + [self.step_id]
 
 @dataclass(frozen=True)
 class TemperatureProfileLoop:
     steps: list[TemperatureStep]
-    start_time: datetime
+    timestamp: float  # The epoch UTC timestamp in seconds when the loop started.
     loop_id: int
 
 

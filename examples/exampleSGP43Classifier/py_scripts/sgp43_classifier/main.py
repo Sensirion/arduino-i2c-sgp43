@@ -68,7 +68,6 @@ def run_serial_parser(port: str, baud: int, tz: str, log_path: str):
     time_zone = timezone(tz)
     with serial.Serial(port, baud, timeout=0) as ser:
         console_parser = SerialConsoleParser(serial_port=ser, time_zone=time_zone)
-        click.echo('found start')
         file_path = Path(log_path) / f'{datetime.now().strftime("%Y%m%d-%H%M%S")}-sgp43_tprofile_measurement.edf'
         create_measurement_edf_file(file_path, time_zone)
         console_parser.run(file_path)
