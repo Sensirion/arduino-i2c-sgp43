@@ -8,9 +8,17 @@ from time import sleep
 from typing import Generator
 
 import click
+import pandas as pd
 import serial
 
+from classifier import Classifier, classify_measurement
+from data_processing import df_to_measurement
 from temperature_profile import TemperatureStep, TemperatureProfileLoop
+
+MEASUREMENT_EDF_COLUMNS = ["Epoch_UTC",
+                           "SRAW_Px1", "SRAW_Px2", "SRAW_Px3", "SRAW_Px4",
+                           "T_Px1", "T_Px2", "T_Px3", "T_Px4",
+                           "StepNo"]
 
 
 class LoopState(Enum):
@@ -39,6 +47,16 @@ class SerialConsoleParser:
             for state in self._process_data_from_serial_port():
                 if state == LoopState.NEW_LOOP:
                     self._write_loops_to_file(file_path=file_path)
+            sleep(0.01)  # Avoid busy waiting
+
+    def run_and_predict(self, file_path: Path, classifier: Classifier):
+        while True:
+            for state in self._process_data_from_serial_port():
+                if state == LoopState.NEW_LOOP:
+                    if self._loops:
+                        data = self._loops_to_df()
+                        self._predict_loop(data=data, classifier=classifier)
+                        self._write_loops_to_file(file_path=file_path)
             sleep(0.01)  # Avoid busy waiting
 
     def _check_serial(self) -> int:
@@ -81,6 +99,12 @@ class SerialConsoleParser:
             write_loop_to_file(file_path=file_path, loop=loop)
         self._loops = []
 
+    def _loops_to_df(self) -> pd.DataFrame:
+        data = [step.as_list() for loop in self._loops for step in loop.steps]
+        df = pd.DataFrame(data, columns=MEASUREMENT_EDF_COLUMNS)
+        df.set_index("Epoch_UTC", inplace=True)
+        return df
+
     def _process_temperature_step(self) -> Generator[TemperatureStep | None]:
         """
         Wait for data on the serial port and process a temperature step
@@ -114,6 +138,14 @@ class SerialConsoleParser:
         self._loops.append(TemperatureProfileLoop(self._tmp_steps[:], self._tmp_steps[0].epoch_utc, self._loop_id))
         self._tmp_steps = []
         self._init_new_loop(first_step)
+
+    @staticmethod
+    def _predict_loop(data: pd.DataFrame, classifier: Classifier):
+        measurement = df_to_measurement(data)
+        y_predicted, _ = classify_measurement(classifier, measurement)
+        category_id = int(y_predicted.iloc[0, 0])
+        category = classifier.categories[category_id]
+        click.echo(f"Predicted category: {category} [{category_id}]")
 
 
 def write_loop_to_file(file_path: Path, loop: TemperatureProfileLoop):
