@@ -5,12 +5,12 @@ from datetime import datetime
 from enum import Enum
 from pathlib import Path
 from time import sleep
+from typing import Generator
 
 import click
 import serial
-from pytz import tzinfo
 
-from temperature_profile import TemperatureStep, TemperatureProfileLoop, InvalidStepException
+from temperature_profile import TemperatureStep, TemperatureProfileLoop
 
 
 class LoopState(Enum):
@@ -21,17 +21,14 @@ class LoopState(Enum):
 
 class SerialConsoleParser:
     def __init__(self,
-                 serial_port: serial.Serial,
-                 time_zone: tzinfo.DstTzInfo):
+                 serial_port: serial.Serial):
         self._serial = serial_port
         self._loop_id: int = 0
-        self._loop_start_time: datetime
-        self._loop_initial_timestamp_s: float
+        # The epoch UTC offset of the measurement.
+        # By adding the relative timestamp of the step, you get the actual epoch UTC timestamp.
+        self._epoch_utc_offset: float = 0.0
         self._tmp_steps: list[TemperatureStep] = []
         self._loops: list[TemperatureProfileLoop] = []
-        self._time_zone = time_zone
-
-        self._find_loop_start()
 
     def run(self, file_path: Path):
         """
@@ -39,25 +36,41 @@ class SerialConsoleParser:
         Parse the serial data and create loops
         """
         while True:
-            while self._check_serial() <= 0:
-                sleep(0.25)
-
-            if self._process_data_from_serial_port() == LoopState.NEW_LOOP:
-                self._write_loops_to_file(file_path=file_path)
+            for state in self._process_data_from_serial_port():
+                if state == LoopState.NEW_LOOP:
+                    self._write_loops_to_file(file_path=file_path)
+            sleep(0.01)  # Avoid busy waiting
 
     def _check_serial(self) -> int:
         return self._serial.in_waiting
 
-    def _process_data_from_serial_port(self) -> LoopState:
-        try:
-            step = self._process_temperature_step()
-        except InvalidStepException:
-            return LoopState.SKIPPED
-        if step.step_id == 1:
-            self._next_loop(step)
-            return LoopState.NEW_LOOP
-        self._tmp_steps.append(step)
-        return LoopState.NEW_STEP
+    def _process_data_from_serial_port(self) -> Generator[LoopState]:
+        for step in self._process_temperature_step():
+            if step is None:
+                click.echo("Failed to parse step.", err=True)
+                yield LoopState.SKIPPED
+            elif step.step_id == 1 and self._loop_id == 0:
+                click.echo("Found start. Initializing new measurement.")
+                self._init_measurement(step)
+                yield LoopState.NEW_LOOP
+            elif step.step_id == 1:
+                click.echo(f"Loop {self._loop_id} completed.")
+                self._next_loop(step)
+                yield LoopState.NEW_LOOP
+            elif self._loop_id == 0:
+                yield LoopState.SKIPPED
+            else:
+                self._tmp_steps.append(step)
+                yield LoopState.NEW_STEP
+
+    def _init_measurement(self, first_step: TemperatureStep):
+        """Initialize the measurement once the first step is received."""
+
+        epoch_utc_now = datetime.now().timestamp()
+        self._epoch_utc_offset = epoch_utc_now - first_step.epoch_utc
+        self._init_new_loop(
+            TemperatureStep(data=first_step.data, epoch_utc=epoch_utc_now, step_id=first_step.step_id)
+        )
 
     def _write_loops_to_file(self, file_path: Path) -> None:
         """
@@ -68,40 +81,29 @@ class SerialConsoleParser:
             write_loop_to_file(file_path=file_path, loop=loop)
         self._loops = []
 
-    def _process_temperature_step(self) -> TemperatureStep:
+    def _process_temperature_step(self) -> Generator[TemperatureStep | None]:
         """
         Wait for data on the serial port and process a temperature step
         :raise InvalidStepException: if the data line is not valid
         :return:
         """
-        while self._check_serial() <= 0:
-            sleep(0.01)  # Avoid busy waiting
-
-        line = self._serial.readline().decode('utf-8').rstrip().split(",")
-
-        if len(line) != 10:
-            raise InvalidStepException('Expected 10 data values, got {}'.format(len(line)))
-        data = [float(val) for val in line]
-        return TemperatureStep(data[1:-1], data[0], int(data[-1]))
-
-    def _find_loop_start(self):
-        while True:
-            try:
-                step = self._process_temperature_step()
-                if step.step_id == 1:
-                    self._init_new_loop(step)
-                    return
-            except InvalidStepException:
-                continue
+        while self._check_serial() > 0:
+            line = self._serial.readline().decode('utf-8').rstrip().split(",")
+            if len(line) != 10:
+                yield None
+            else:
+                values = [float(val) for val in line]
+                data = values[1:-1]
+                epoch_utc = self._epoch_utc_offset + (values[0] / 1000.0)
+                step = int(values[-1])
+                yield TemperatureStep(data=data, epoch_utc=epoch_utc, step_id=step)
 
     def _init_new_loop(self, first_step: TemperatureStep):
         """
         Initialize a new loop with the provided first step
         :param first_step: The first step of the loop
         """
-        self._loop_start_time = datetime.now().astimezone(self._time_zone)
         self._loop_id += 1
-        self._loop_initial_timestamp_s = first_step.rel_timestamp_s
         self._tmp_steps.append(first_step)
 
     def _next_loop(self, first_step: TemperatureStep):
@@ -109,26 +111,13 @@ class SerialConsoleParser:
         Process the current loop and switch to the next one
         :param first_step: The first step of the next loop
         """
-        for step in self._tmp_steps:
-            step.rel_timestamp_s -= self._loop_initial_timestamp_s
-        self._loops.append(TemperatureProfileLoop(self._tmp_steps[:], self._loop_start_time, self._loop_id))
+        self._loops.append(TemperatureProfileLoop(self._tmp_steps[:], self._tmp_steps[0].epoch_utc, self._loop_id))
         self._tmp_steps = []
-        click.echo(f"Loop num: {self._loop_id}")
         self._init_new_loop(first_step)
 
 
 def write_loop_to_file(file_path: Path, loop: TemperatureProfileLoop):
-    edf_data_elements = loop_to_edf_format(loop)
     with file_path.open("a", encoding="utf-8", newline="") as f:
         csvwriter = csv.writer(f, delimiter="\t")
-        for data_element in edf_data_elements:
-            csvwriter.writerow(data_element)
-
-
-def loop_to_edf_format(loop: TemperatureProfileLoop) -> list:
-    edf_data_elements: list = []
-    loop_epoch = loop.start_time.timestamp()
-    for step in loop.steps:
-        edf_data_elements.append([(loop_epoch + step.rel_timestamp_s)] + step.data + [step.step_id])
-
-    return edf_data_elements
+        for step in loop.steps:
+            csvwriter.writerow(step.as_list())

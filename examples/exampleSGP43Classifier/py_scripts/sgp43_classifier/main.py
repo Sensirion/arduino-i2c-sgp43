@@ -8,7 +8,6 @@ from pathlib import Path
 
 import click
 import serial
-from pytz import timezone, tzinfo
 
 # noinspection PyUnusedImports
 from classifier import Classifier  # Classifier needs to be imported for pickle
@@ -17,19 +16,18 @@ from data_processing import load_measurement
 from serial_console_parser import SerialConsoleParser
 
 
-def create_edf_header(time_zone: tzinfo.DstTzInfo,
-                      application_name: str,
+def create_edf_header(application_name: str,
                       application_version: str = '1.0.0',
                       sensor_name: str = 'SGP43') -> str:
     return ("# EdfVersion=5.0\n"
-            f"# Date={datetime.now().astimezone(time_zone).isoformat()}\n"
+            f"# Date={datetime.now().astimezone().isoformat()}\n"
             f"# SensorName={sensor_name}\n"
             f"# ApplicationName={application_name}\n"
             f"# ApplicationVersion={application_version}\n")
 
 
-def create_measurement_edf_file(file_path: Path, time_zone: tzinfo.DstTzInfo):
-    header = create_edf_header(time_zone=time_zone, application_name='SGP43 Temperature Ramp')
+def create_measurement_edf_file(file_path: Path):
+    header = create_edf_header(application_name='SGP43 Temperature Ramp')
     column_metadata = ["Type=float64,Format=.3f,unit=s"]
     column_metadata.extend(["Type=float,Format=.0f,Sensor_Serial_Number=1,SensorName=SGP43,Product=SGP43"] * 9)
     column_metadata_str = "# {}\n".format("\t".join(column_metadata))
@@ -41,8 +39,8 @@ def create_measurement_edf_file(file_path: Path, time_zone: tzinfo.DstTzInfo):
         csvwriter.writerow(fields)
 
 
-def create_prediction_edf_file(file_path: Path, time_zone: tzinfo.DstTzInfo):
-    header = create_edf_header(time_zone=time_zone, application_name='SGP43 Temperature Profile Prediction')
+def create_prediction_edf_file(file_path: Path):
+    header = create_edf_header(application_name='SGP43 Temperature Profile Prediction')
     column_metadata = ["Type=float64,Format=.3f,unit=s",
                        "Type=float,Format=.0f,Sensor_Serial_Number=1,SensorName=SGP43,Product=SGP43"]
     column_metadata_str = "# {}\n".format("\t".join(column_metadata))
@@ -62,15 +60,12 @@ def cli():
 @cli.command('measure')
 @click.option('--port', "-s", required=True, help='Port where the microcontroller is attached.')
 @click.option('--baud', default=115200, help='Virtual com port transmission speed (baud rate).')
-@click.option('--tz', default='Europe/Zurich', help='Your local timezone.')
 @click.option('--log_path', default='.', help='Path to the folder where the output file will be generated.')
-def run_serial_parser(port: str, baud: int, tz: str, log_path: str):
-    time_zone = timezone(tz)
+def run_serial_parser(port: str, baud: int, log_path: str):
     with serial.Serial(port, baud, timeout=0) as ser:
-        console_parser = SerialConsoleParser(serial_port=ser, time_zone=time_zone)
-        click.echo('found start')
+        console_parser = SerialConsoleParser(serial_port=ser)
         file_path = Path(log_path) / f'{datetime.now().strftime("%Y%m%d-%H%M%S")}-sgp43_tprofile_measurement.edf'
-        create_measurement_edf_file(file_path, time_zone)
+        create_measurement_edf_file(file_path)
         console_parser.run(file_path)
 
 
@@ -82,10 +77,8 @@ def run_serial_parser(port: str, baud: int, tz: str, log_path: str):
 @click.option('--output-path', '-o', type=click.Path(writable=True),
               default=Path('.'),
               help='Path to write the predicted output EDF file. Defaults to current path.')
-@click.option('--tz', default='Europe/Zurich', help='Your local timezone.')
 @cli.command('predict')
-def predict_measurement(measurement_path: Path, classifier_path: Path, output_path: Path, tz: str):
-    time_zone = timezone(tz)
+def predict_measurement(measurement_path: Path, classifier_path: Path, output_path: Path):
     classifier = load_classifier(classifier_path)
     measurement = load_measurement(measurement_path)
     y_predicted, predictors_output = classify_measurement(classifier, measurement)
@@ -93,7 +86,7 @@ def predict_measurement(measurement_path: Path, classifier_path: Path, output_pa
     if output_path.is_dir():
         output_file = output_path / f'{datetime.now().strftime("%Y%m%d-%H%M%S")}-sgp43-prediction.edf'
 
-    create_prediction_edf_file(output_file, time_zone)
+    create_prediction_edf_file(output_file)
     y_predicted.to_csv(output_file, mode='a', header=False, sep='\t', index=True, index_label='Epoch_UTC')
 
 
