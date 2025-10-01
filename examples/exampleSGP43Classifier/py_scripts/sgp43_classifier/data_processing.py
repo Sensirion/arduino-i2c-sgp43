@@ -1,4 +1,5 @@
 import pathlib
+import warnings
 
 import numpy as np
 import pandas as pd
@@ -58,7 +59,7 @@ def reshape_data(data: pd.DataFrame, temperature_profile: TemperatureProfile) ->
     return pd.DataFrame(tmp, index=data.index[::step_count], columns=cols)
 
 
-def preprocess_data(data: pd.DataFrame, pixel_number: int, temperature_profile) -> pd.DataFrame:
+def preprocess_data(data: pd.DataFrame, pixel_number: int) -> pd.DataFrame:
     """
     Pre-process data to prepare for analysis
         - Interpolate missing values (e.g., due to issues during measurement)
@@ -73,7 +74,10 @@ def preprocess_data(data: pd.DataFrame, pixel_number: int, temperature_profile) 
     data.interpolate(axis=0, inplace=True)
 
     # Subtract the average level from each ramp
-    data = data - data.groupby(axis=1, level=0).mean()
+    with warnings.catch_warnings():
+        warnings.simplefilter(action='ignore', category=FutureWarning)
+        # noinspection PyArgumentList
+        data = data - data.groupby(axis=1, level=0).mean()
 
     # Apply pixel scaling
     data = data / pixel_scaling
@@ -83,29 +87,30 @@ def preprocess_data(data: pd.DataFrame, pixel_number: int, temperature_profile) 
 
 def load_measurement(edf_path: pathlib.Path,
                      pixel_number: int = 3) -> Measurement:
+    df = read_from_edf(edf_path, pixel_number)
+    return df_to_measurement(df, pixel_number)
+
+
+def df_to_measurement(data: pd.DataFrame, pixel_number: int = 3) -> Measurement:
     pixel_row_name = f'SRAW_Px{pixel_number}'
     temperature_row_name = f'T_Px{pixel_number}'
 
-    df = read_from_edf(edf_path, pixel_number)
-
     # Make sure EDF is aligned with the temperature profile
-    df = align_df_to_temperature_steps(df)
+    data = align_df_to_temperature_steps(data)
 
     # extract temperature profile
-    num_steps = int(df.StepNo.max())
-    step_interval_s = float(pd.Series(df.index[:num_steps]).diff().median())
+    num_steps = int(data.StepNo.max())
+    step_interval_s = float(pd.Series(data.index[:num_steps]).diff().median())
     temperature_profile = TemperatureProfile(
         step_interval_s=step_interval_s,
-        profile=list(df[temperature_row_name].iloc[:num_steps])
+        profile=list(data[temperature_row_name].iloc[:num_steps])
     )
-    df = df[[pixel_row_name]]
+    data = data[[pixel_row_name]]
 
-    df = reshape_data(df, temperature_profile)
-    df = preprocess_data(df, pixel_number, temperature_profile)
+    data = reshape_data(data, temperature_profile)
+    data = preprocess_data(data, pixel_number)
 
-    measurement = Measurement(
-        data=df,
+    return Measurement(
+        data=data,
         temperature_profile=temperature_profile
     )
-
-    return measurement
