@@ -14,12 +14,7 @@ import serial
 from classifier import Classifier, classify_measurement
 from data_processing import df_to_measurement
 from edf_helper import EdfColumn, create_edf_file
-from temperature_profile import TemperatureStep, TemperatureProfileLoop
-
-MEASUREMENT_EDF_COLUMNS = ["Epoch_UTC",
-                           "SRAW_Px1", "SRAW_Px2", "SRAW_Px3", "SRAW_Px4",
-                           "T_Px1", "T_Px2", "T_Px3", "T_Px4",
-                           "StepNo"]
+from temperature_profile import TemperatureStep, TemperatureProfileLoop, SerialNumber
 
 
 class LoopState(Enum):
@@ -34,6 +29,7 @@ class SerialConsoleParser:
                  file_path: Path):
         self._serial = serial_port
         self._file_path = file_path
+        self._serial_number: str | None = None
         self._loop_id: int = 0
         # The epoch UTC offset of the measurement.
         # By adding the relative timestamp of the step, you get the actual epoch UTC timestamp.
@@ -69,6 +65,13 @@ class SerialConsoleParser:
             if step is None:
                 click.echo("Failed to parse step.", err=True)
                 yield LoopState.SKIPPED
+            elif isinstance(step, SerialNumber):
+                if self._serial_number is not None and self._serial_number != step.serial_number:
+                    click.echo(
+                        f"Unexpected change of serial number from {self._serial_number} to {step.serial_number}.",
+                        err=True)
+                self._serial_number = step.serial_number
+                yield LoopState.SKIPPED
             elif step.step_id == 1 and self._loop_id == 0:
                 click.echo("Found start. Initializing new measurement.")
                 self._init_measurement(step)
@@ -86,7 +89,7 @@ class SerialConsoleParser:
     def _init_measurement(self, first_step: TemperatureStep):
         """Initialize the measurement once the first step is received."""
         # Create the measurement EDF file
-        create_measurement_edf_file(file_path=self._file_path)
+        create_measurement_edf_file(file_path=self._file_path, sensor_serial_number=self._serial_number)
         epoch_utc_now = datetime.now().timestamp()
         self._epoch_utc_offset = epoch_utc_now - first_step.epoch_utc
         self._init_new_loop(
@@ -104,11 +107,12 @@ class SerialConsoleParser:
 
     def _loops_to_df(self) -> pd.DataFrame:
         data = [step.as_list() for loop in self._loops for step in loop.steps]
-        df = pd.DataFrame(data, columns=MEASUREMENT_EDF_COLUMNS)
+        column_names = [column.name for column in get_measurement_edf_columns()]
+        df = pd.DataFrame(data, columns=column_names)
         df.set_index("Epoch_UTC", inplace=True)
         return df
 
-    def _process_temperature_step(self) -> Generator[TemperatureStep | None]:
+    def _process_temperature_step(self) -> Generator[TemperatureStep | SerialNumber | None]:
         """
         Wait for data on the serial port and process a temperature step
         :raise InvalidStepException: if the data line is not valid
@@ -116,7 +120,9 @@ class SerialConsoleParser:
         """
         while self._check_serial() > 0:
             line = self._serial.readline().decode('utf-8').rstrip().split(",")
-            if len(line) != 10:
+            if len(line) == 1 and line[0].startswith('SerialNumber='):
+                yield SerialNumber(serial_number=line[0].split("=")[1].strip())
+            elif len(line) != 10:
                 yield None
             else:
                 values = [float(val) for val in line]
@@ -158,7 +164,7 @@ def write_loop_to_file(file_path: Path, loop: TemperatureProfileLoop):
             csvwriter.writerow(step.as_list())
 
 
-def create_measurement_edf_file(file_path: Path, sensor_serial_number: str = "1"):
+def get_measurement_edf_columns(sensor_serial_number: str = "1") -> list[EdfColumn]:
     columns = [
         EdfColumn(name='Epoch_UTC', type='float64', format='.3f', unit='s')
     ]
@@ -169,4 +175,9 @@ def create_measurement_edf_file(file_path: Path, sensor_serial_number: str = "1"
         columns.append(EdfColumn(name=f'T_Px{ix}', type='float', format='.0f', unit="°C", metadata=pixel_metadata))
     columns.append(EdfColumn(name='StepNo', type='float', format='.0f', metadata=pixel_metadata))
 
+    return columns
+
+
+def create_measurement_edf_file(file_path: Path, sensor_serial_number: str = "1"):
+    columns = get_measurement_edf_columns(sensor_serial_number)
     create_edf_file(file_path=file_path, application_name='SGP43 Temperature Profile Measurement', columns=columns)

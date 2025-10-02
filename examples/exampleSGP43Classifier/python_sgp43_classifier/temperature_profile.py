@@ -8,6 +8,9 @@ import pandas as pd
 class InvalidStepException(Exception):
     """Raised when an invalid step is encountered."""
 
+@dataclass
+class SerialNumber:
+    serial_number: str
 
 @dataclass
 class TemperatureStep:
