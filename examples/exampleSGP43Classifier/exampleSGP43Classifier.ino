@@ -22,6 +22,8 @@ static uint16_t tStepIdx;
 static uint16_t srawPx1, srawPx2, srawPx3, srawPx4;
 static uint16_t setPx1, setPx2, setPx3, setPx4;
 
+uint64_t serialNumber;
+
 void printStep() {
     // Step Number
     uint16_t tStepNumber = tStepIdx;
@@ -31,6 +33,11 @@ void printStep() {
 
     // Get temperature step belonging to the current step number.
     struct TStep step = TProfile[tStepNumber - 1];
+
+    if (tStepNumber == 1) {
+      Serial.print("SerialNumber=");
+      Serial.println(serialNumber);
+    }
 
     Serial.print(millis());
     Serial.print(",");
@@ -74,6 +81,13 @@ void setup() {
     Wire.begin();
     sensor.begin(Wire, SGP43_I2C_ADDR_59);
 
+    error = sensor.getSerialNumber(serialNumber);
+    if (error != NO_ERROR) {
+        Serial.print("Error trying to execute getSerialNumber(): ");
+        errorToString(error, errorMessage, sizeof errorMessage);
+        Serial.println(errorMessage);
+    }
+
     tStepIdx = tStepCount - 1;
     // Set initial temperature to last step and measure.
     setPx2 = TProfile[tStepIdx].setPx2;
@@ -86,7 +100,7 @@ void setup() {
 }
 
 void loop() {
-    // Udate step index
+    // Update step index
     // Reset step index if we reached the end of the temperature profile.
     tStepIdx = (tStepIdx + 1) % tStepCount;
 
