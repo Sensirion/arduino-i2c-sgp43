@@ -16,39 +16,22 @@ SensirionI2cSgp43 sensor;
 
 static char errorMessage[64];
 static int16_t error;
-static uint8_t tStepID = 1;
+static uint16_t tStepCount = ARRAY_SIZE(TProfile);
+static uint16_t tStepIdx;
 
-void setup() {
-    Serial.begin(115200);
-    while (!Serial) {
-        delay(100);
+static uint16_t srawPx1, srawPx2, srawPx3, srawPx4;
+static uint16_t setPx1, setPx2, setPx3, setPx4;
+
+void printStep() {
+    // Step Number
+    uint16_t tStepNumber = tStepIdx;
+    if (tStepNumber == 0) {
+        tStepNumber = tStepCount;
     }
-    Wire.begin();
-    sensor.begin(Wire, SGP43_I2C_ADDR_59);
-}
 
-void loop() {
-    if (tStepID > ARRAY_SIZE(TProfile))
-        tStepID = 1;
+    // Get temperature step belonging to the current step number.
+    struct TStep step = TProfile[tStepNumber - 1];
 
-    static uint64_t last_millis = millis();
-    uint16_t srawPx1 = 0;
-    uint16_t srawPx2 = 0;
-    uint16_t srawPx3 = 0;
-    uint16_t srawPx4 = 0;
-    uint16_t setPx1 = TProfile[tStepID - 1].setPx1;
-    uint16_t setPx2 = TProfile[tStepID - 1].setPx2;
-    uint16_t setPx3 = TProfile[tStepID - 1].setPx3;
-    uint16_t setPx4 = TProfile[tStepID - 1].setPx4;
-
-    error = sensor.measureAndSetTemperatures(
-        setPx1, setPx2, setPx3, setPx4, srawPx1, srawPx2, srawPx3, srawPx4);
-    if (error != NO_ERROR) {
-        Serial.print("Error trying to execute measureAndSetTemperatures(): ");
-        errorToString(error, errorMessage, sizeof errorMessage);
-        Serial.println(errorMessage);
-        return;
-    }
     Serial.print(millis());
     Serial.print(",");
     Serial.print(srawPx1);
@@ -59,15 +42,64 @@ void loop() {
     Serial.print(",");
     Serial.print(srawPx4);
     Serial.print(",");
-    Serial.print(setPx1);
+    Serial.print(step.setPx1);
     Serial.print(",");
-    Serial.print(setPx2);
+    Serial.print(step.setPx2);
     Serial.print(",");
-    Serial.print(setPx3);
+    Serial.print(step.setPx3);
     Serial.print(",");
-    Serial.print(setPx4);
+    Serial.print(step.setPx4);
     Serial.print(",");
-    Serial.println(tStepID++);
+    Serial.println(tStepNumber);
+}
+
+bool measureAndSetTemperatures() {
+    error = sensor.measureAndSetTemperatures(
+        setPx1, setPx2, setPx3, setPx4, srawPx1, srawPx2, srawPx3, srawPx4);
+    if (error != NO_ERROR) {
+        Serial.print("Error trying to execute measureAndSetTemperatures(): ");
+        errorToString(error, errorMessage, sizeof errorMessage);
+        Serial.println(errorMessage);
+        return false;
+    }
+    return true;
+}
+
+void setup() {
+    Serial.begin(115200);
+    while (!Serial) {
+        delay(100);
+    }
+
+    Wire.begin();
+    sensor.begin(Wire, SGP43_I2C_ADDR_59);
+
+    tStepIdx = tStepCount - 1;
+    // Set initial temperature to last step and measure.
+    setPx2 = TProfile[tStepIdx].setPx2;
+    setPx3 = TProfile[tStepIdx].setPx3;
+    setPx4 = TProfile[tStepIdx].setPx4;
+    setPx1 = TProfile[tStepIdx].setPx1;
+    if(!measureAndSetTemperatures()) return;
+    delay(250);
+}
+
+void loop() {
+    // Udate step index
+    // Reset step index if we reached the end of the temperature profile.
+    tStepIdx = (tStepIdx + 1) % tStepCount;
+
+    static uint64_t last_millis = millis();
+
+    setPx1 = TProfile[tStepIdx].setPx1;
+    setPx2 = TProfile[tStepIdx].setPx2;
+    setPx3 = TProfile[tStepIdx].setPx3;
+    setPx4 = TProfile[tStepIdx].setPx4;
+    // Update measurement values. Skip step if measurement failed
+    if (!measureAndSetTemperatures()) return;
+
+    printStep();
+
     while ((millis() - last_millis) < 250);
     last_millis = millis();
 }
