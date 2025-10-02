@@ -13,6 +13,7 @@ import serial
 
 from classifier import Classifier, classify_measurement
 from data_processing import df_to_measurement
+from edf_helper import EdfColumn, create_edf_file
 from temperature_profile import TemperatureStep, TemperatureProfileLoop
 
 MEASUREMENT_EDF_COLUMNS = ["Epoch_UTC",
@@ -29,8 +30,10 @@ class LoopState(Enum):
 
 class SerialConsoleParser:
     def __init__(self,
-                 serial_port: serial.Serial):
+                 serial_port: serial.Serial,
+                 file_path: Path):
         self._serial = serial_port
+        self._file_path = file_path
         self._loop_id: int = 0
         # The epoch UTC offset of the measurement.
         # By adding the relative timestamp of the step, you get the actual epoch UTC timestamp.
@@ -38,25 +41,24 @@ class SerialConsoleParser:
         self._tmp_steps: list[TemperatureStep] = []
         self._loops: list[TemperatureProfileLoop] = []
 
-    def run(self, file_path: Path):
+    def run(self):
         """
-        :param file_path: the file to append the data to
         Parse the serial data and create loops
         """
         while True:
             for state in self._process_data_from_serial_port():
                 if state == LoopState.NEW_LOOP:
-                    self._write_loops_to_file(file_path=file_path)
+                    self._write_loops_to_file(file_path=self._file_path)
             sleep(0.01)  # Avoid busy waiting
 
-    def run_and_predict(self, file_path: Path, classifier: Classifier):
+    def run_and_predict(self, classifier: Classifier):
         while True:
             for state in self._process_data_from_serial_port():
                 if state == LoopState.NEW_LOOP:
                     if self._loops:
                         data = self._loops_to_df()
                         self._predict_loop(data=data, classifier=classifier)
-                        self._write_loops_to_file(file_path=file_path)
+                        self._write_loops_to_file(file_path=self._file_path)
             sleep(0.01)  # Avoid busy waiting
 
     def _check_serial(self) -> int:
@@ -83,7 +85,8 @@ class SerialConsoleParser:
 
     def _init_measurement(self, first_step: TemperatureStep):
         """Initialize the measurement once the first step is received."""
-
+        # Create the measurement EDF file
+        create_measurement_edf_file(file_path=self._file_path)
         epoch_utc_now = datetime.now().timestamp()
         self._epoch_utc_offset = epoch_utc_now - first_step.epoch_utc
         self._init_new_loop(
@@ -153,3 +156,17 @@ def write_loop_to_file(file_path: Path, loop: TemperatureProfileLoop):
         csvwriter = csv.writer(f, delimiter="\t")
         for step in loop.steps:
             csvwriter.writerow(step.as_list())
+
+
+def create_measurement_edf_file(file_path: Path, sensor_serial_number: str = "1"):
+    columns = [
+        EdfColumn(name='Epoch_UTC', type='float64', format='.3f', unit='s')
+    ]
+    pixel_metadata = [f"Sensor_Serial_Number={sensor_serial_number}", "SensorName=SGP43", "Product=SGP43"]
+    for ix in range(1, 5):
+        columns.append(EdfColumn(name=f'SRAW_Px{ix}', type='float', format='.0f', metadata=pixel_metadata))
+    for ix in range(1, 5):
+        columns.append(EdfColumn(name=f'T_Px{ix}', type='float', format='.0f', unit="°C", metadata=pixel_metadata))
+    columns.append(EdfColumn(name='StepNo', type='float', format='.0f', metadata=pixel_metadata))
+
+    create_edf_file(file_path=file_path, application_name='SGP43 Temperature Profile Measurement', columns=columns)
