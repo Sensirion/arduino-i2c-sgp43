@@ -13,7 +13,6 @@ into [ControlCenter](https://sensirion.com/products/sensor-evaluation/control-ce
 
 ## Add New Temperature Profile
 
-1. Go to [tRampLogger](./tRampLogger/).
-2. Copy the default_tprofile.h and rename it.
-3. Edit the array.
-4. In tRampLogger.ino, change `#include "default_tprofile.h"` to include your newly created profile.
+1. Copy the `default_tprofile.h` and rename it.
+2. Edit the array.
+3. In exampleSGP43Classifer.ino, change `#include "default_tprofile.h"` to include your newly created profile.

@@ -80,7 +80,8 @@ void setup() {
     setPx3 = TProfile[tStepIdx].setPx3;
     setPx4 = TProfile[tStepIdx].setPx4;
     setPx1 = TProfile[tStepIdx].setPx1;
-    if(!measureAndSetTemperatures()) return;
+    if (!measureAndSetTemperatures())
+        return;
     delay(250);
 }
 
@@ -96,10 +97,12 @@ void loop() {
     setPx3 = TProfile[tStepIdx].setPx3;
     setPx4 = TProfile[tStepIdx].setPx4;
     // Update measurement values. Skip step if measurement failed
-    if (!measureAndSetTemperatures()) return;
+    if (!measureAndSetTemperatures())
+        return;
 
     printStep();
 
-    while ((millis() - last_millis) < 250);
+    while ((millis() - last_millis) < 250)
+        continue;
     last_millis = millis();
 }
