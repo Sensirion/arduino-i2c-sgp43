@@ -17,6 +17,8 @@ from edf_helper import EdfColumn, create_edf_file
 from temperature_profile import TemperatureStep, TemperatureProfileLoop, SerialNumber
 
 
+PREDICTOR_DECISION_MARGIN = 0.8
+
 class LoopState(Enum):
     SKIPPED = 1
     NEW_LOOP = 2
@@ -119,7 +121,9 @@ class SerialConsoleParser:
         :return:
         """
         while self._check_serial() > 0:
+            self._serial.timeout = 1
             line = self._serial.readline().decode('utf-8').rstrip().split(",")
+            self._serial.timeout = 0
             if len(line) == 1 and line[0].startswith('SerialNumber='):
                 yield SerialNumber(serial_number=line[0].split("=")[1].strip())
             elif len(line) != 10:
@@ -151,10 +155,17 @@ class SerialConsoleParser:
     @staticmethod
     def _predict_loop(data: pd.DataFrame, classifier: Classifier):
         measurement = df_to_measurement(data)
-        y_predicted, _ = classify_measurement(classifier, measurement)
+        y_predicted, predictors_output = classify_measurement(classifier, measurement)
         category_id = int(y_predicted.iloc[0, 0])
-        category = classifier.categories[category_id]
+        predictors_sorted = sorted([predictors_output[c].iloc[0, 0] for c in classifier.categories], reverse=True)
+        if predictors_sorted[0] - predictors_sorted[1] < PREDICTOR_DECISION_MARGIN:
+            category = "???"
+            category_id = -1
+        else:
+            category = classifier.categories[category_id]
         click.echo(f"Predicted category: {category} [{category_id}]")
+        for category in classifier.categories:
+            click.echo(f"    {category:10s}: {predictors_output[category].iloc[0, 0]:7.4f}")
 
 
 def write_loop_to_file(file_path: Path, loop: TemperatureProfileLoop):
