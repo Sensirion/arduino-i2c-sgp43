@@ -1,29 +1,32 @@
 import pathlib
 import warnings
 
+from typing import List
+
 import numpy as np
 import pandas as pd
 
 from temperature_profile import Measurement, TemperatureProfile
 
 
-def read_from_edf(edf_path: pathlib.Path, pixel_number: int) -> pd.DataFrame:
+def read_from_edf(edf_path: pathlib.Path, pixel_number_list: List[int]) -> pd.DataFrame:
     epoch_utc_row_name = 'Epoch_UTC'
-    pixel_row_name = f'SRAW_Px{pixel_number}'
-    temperature_row_name = f'T_Px{pixel_number}'
+    pixel_row_names = [f'SRAW_Px{pixel_number}' for pixel_number in pixel_number_list]
+    temperature_row_name = f'T_Px{pixel_number_list[0]}'
     step_no_row_name = 'StepNo'
+    dtype = {p: 'float64' for p in pixel_row_names}
+    dtype.update({temperature_row_name: 'float64'})
 
     # load relevant data from EDF file
     df = pd.read_csv(edf_path,
                      sep='\t',
                      comment='#',
                      index_col=epoch_utc_row_name,
-                     usecols=[epoch_utc_row_name,
-                              pixel_row_name,
-                              temperature_row_name,
+                     usecols=[epoch_utc_row_name] +
+                              pixel_row_names +
+                              [temperature_row_name,
                               step_no_row_name],
-                     dtype={pixel_row_name: 'float64',
-                            temperature_row_name: 'float64'}
+                     dtype=dtype,
                      )
 
     return df
@@ -48,7 +51,7 @@ def align_df_to_temperature_steps(data: pd.DataFrame) -> pd.DataFrame:
 
 def reshape_data(data: pd.DataFrame, temperature_profile: TemperatureProfile) -> pd.DataFrame:
     step_count = temperature_profile.step_count
-    pixel_count = 1
+    pixel_count = data.shape[1]
 
     # ramp_count x step_count x pixel_count
     tmp = data.to_numpy().reshape((-1, step_count, pixel_count))
@@ -59,7 +62,7 @@ def reshape_data(data: pd.DataFrame, temperature_profile: TemperatureProfile) ->
     return pd.DataFrame(tmp, index=data.index[::step_count], columns=cols)
 
 
-def preprocess_data(data: pd.DataFrame, pixel_number: int) -> pd.DataFrame:
+def preprocess_data(data: pd.DataFrame, pixel_number_list: List[int]) -> pd.DataFrame:
     """
     Pre-process data to prepare for analysis
         - Interpolate missing values (e.g., due to issues during measurement)
@@ -68,7 +71,7 @@ def preprocess_data(data: pd.DataFrame, pixel_number: int) -> pd.DataFrame:
     """
     SCALING_FACTOR_PER_PIXEL = [4500.0, 4500.0, 9000.0, 9000.0]
 
-    pixel_scaling = SCALING_FACTOR_PER_PIXEL[pixel_number - 1]
+    pixel_scaling = [SCALING_FACTOR_PER_PIXEL[pixel_number - 1] for pixel_number in pixel_number_list]
 
     # Interpolate missing values (NaN)
     data.interpolate(axis=0, inplace=True)
@@ -80,20 +83,25 @@ def preprocess_data(data: pd.DataFrame, pixel_number: int) -> pd.DataFrame:
         data = data - data.groupby(axis=1, level=0).mean()
 
     # Apply pixel scaling
-    data = data / pixel_scaling
+    num_steps = data.shape[1] / len(pixel_scaling)
+    data = data / np.repeat(pixel_scaling, num_steps)
 
     return data
 
 
 def load_measurement(edf_path: pathlib.Path,
-                     pixel_number: int = 3) -> Measurement:
-    df = read_from_edf(edf_path, pixel_number)
-    return df_to_measurement(df, pixel_number)
+                     pixel_number_list: List[int] = None) -> Measurement:
+    if pixel_number_list is None:
+        pixel_number_list = [1, 2, 3]
+    df = read_from_edf(edf_path, pixel_number_list)
+    return df_to_measurement(df, pixel_number_list)
 
 
-def df_to_measurement(data: pd.DataFrame, pixel_number: int = 3) -> Measurement:
-    pixel_row_name = f'SRAW_Px{pixel_number}'
-    temperature_row_name = f'T_Px{pixel_number}'
+def df_to_measurement(data: pd.DataFrame, pixel_number_list: List[int] = None) -> Measurement:
+    if pixel_number_list is None:
+        pixel_number_list = [1, 2, 3]
+    pixel_row_names = [f'SRAW_Px{pixel_number}' for pixel_number in pixel_number_list]
+    temperature_row_name = f'T_Px{pixel_number_list[0]}'
 
     # Make sure EDF is aligned with the temperature profile
     data = align_df_to_temperature_steps(data)
@@ -105,10 +113,10 @@ def df_to_measurement(data: pd.DataFrame, pixel_number: int = 3) -> Measurement:
         step_interval_s=step_interval_s,
         profile=list(data[temperature_row_name].iloc[:num_steps])
     )
-    data = data[[pixel_row_name]]
+    data = data[pixel_row_names]
 
     data = reshape_data(data, temperature_profile)
-    data = preprocess_data(data, pixel_number)
+    data = preprocess_data(data, pixel_number_list)
 
     return Measurement(
         data=data,
