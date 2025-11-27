@@ -121,7 +121,9 @@ class SerialConsoleParser:
         :return:
         """
         while self._check_serial() > 0:
+            self._serial.timeout = 1
             line = self._serial.readline().decode('utf-8').rstrip().split(",")
+            self._serial.timeout = 0
             if len(line) == 1 and line[0].startswith('SerialNumber='):
                 yield SerialNumber(serial_number=line[0].split("=")[1].strip())
             elif len(line) != 10:
