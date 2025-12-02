@@ -18,6 +18,7 @@ from temperature_profile import TemperatureStep, TemperatureProfileLoop, SerialN
 
 
 PREDICTOR_DECISION_MARGIN = 0.8
+PREDICTOR_DECISION_INITIAL_BLACKOUT_SECS = 90  # relates to uptime of Arduino
 
 class LoopState(Enum):
     SKIPPED = 1
@@ -38,6 +39,8 @@ class SerialConsoleParser:
         self._epoch_utc_offset: float = 0.0
         self._tmp_steps: list[TemperatureStep] = []
         self._loops: list[TemperatureProfileLoop] = []
+
+        self._last_predicted_category = None
 
     def run(self):
         """
@@ -152,17 +155,22 @@ class SerialConsoleParser:
         self._tmp_steps = []
         self._init_new_loop(first_step)
 
-    @staticmethod
-    def _predict_loop(data: pd.DataFrame, classifier: Classifier):
+    def _predict_loop(self, data: pd.DataFrame, classifier: Classifier):
         measurement = df_to_measurement(data)
         y_predicted, predictors_output = classify_measurement(classifier, measurement)
         category_id = int(y_predicted.iloc[0, 0])
         predictors_sorted = sorted([predictors_output[c].iloc[0, 0] for c in classifier.categories], reverse=True)
-        if predictors_sorted[0] - predictors_sorted[1] < PREDICTOR_DECISION_MARGIN:
+        category = classifier.categories[category_id]
+        if (data.index[0] - self._epoch_utc_offset < PREDICTOR_DECISION_INITIAL_BLACKOUT_SECS or
+                predictors_sorted[0] - predictors_sorted[1] < PREDICTOR_DECISION_MARGIN or
+                category != self._last_predicted_category):
+            # No prediction:
+            #   - we are still in initial blackout time of Arduino or
+            #   - predictor margin is insufficient or
+            #   - category changed, waiting for confirmation
+            self._last_predicted_category = category
             category = "???"
             category_id = -1
-        else:
-            category = classifier.categories[category_id]
         click.echo(f"Predicted category: {category} [{category_id}]")
         for category in classifier.categories:
             click.echo(f"    {category:10s}: {predictors_output[category].iloc[0, 0]:7.4f}")
