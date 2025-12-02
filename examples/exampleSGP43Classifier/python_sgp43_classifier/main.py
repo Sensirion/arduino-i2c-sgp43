@@ -32,7 +32,7 @@ def cli():
 @cli.command('measure')
 @click.option('--port', "-s", required=True, help='Port where the microcontroller is attached.')
 @click.option('--baud', default=115200, help='Virtual com port transmission speed (baud rate).')
-@click.option('--log_path', type=click.Path(exists=True, dir_okay=True, file_okay=False, writable=True),
+@click.option('--log-path', type=click.Path(exists=True, dir_okay=True, file_okay=False, writable=True),
               default=Path('.'), help='Path to the folder where the output file will be generated.')
 def run_serial_parser(port: str, baud: int, log_path: Path):
     with serial.Serial(port, baud, timeout=0) as ser:
@@ -65,7 +65,7 @@ def predict_measurement(measurement_path: Path, classifier_path: Path, output_pa
 @cli.command('measure-and-predict')
 @click.option('--port', "-s", required=True, help='Port where the microcontroller is attached.')
 @click.option('--baud', default=115200, help='Virtual com port transmission speed (baud rate).')
-@click.option('--log_path', type=click.Path(exists=True, dir_okay=True, file_okay=False, writable=True),
+@click.option('--log-path', type=click.Path(exists=True, dir_okay=True, file_okay=False, writable=True),
               default=Path('.'), help='Path to the folder where the output file will be generated.')
 @click.option('--classifier-path', '-c', type=click.Path(exists=True, readable=True),
               default=Path('air_banana_coffee.clf'),
