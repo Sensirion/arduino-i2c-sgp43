@@ -5,17 +5,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased] 
 
-## [0.1.1] - 2025-9-18
+## [0.1.0] - 2025-8-28
 
 ### Added
 
-- EDF converter example
-
-## [0.1.0] - 2025-8-28
-
-### Changed
-
 - Initial support for SGP43
+- Example to run a heat profile
+- Python package to log and classify the data from the heat profile
 
 [Unreleased]: https://github.com/Sensirion/arduino-i2c-sgp43/compare/0.1.0...HEAD
 [0.1.0]: https://github.com/Sensirion/arduino-i2c-sgp43/releases/tag/0.1.0

@@ -4,7 +4,7 @@ This is the Sensirion SGP43 library for Arduino allowing you to
 communicate with a SGP43 sensor
 over I²C.
 
-<img src="images/sensor_sgp41.jpg" width="226" alt="Image of a SGP43">
+<img src="images/sensor_sgp43.png" width="226" alt="Image of a SGP43">
 
 Click [here](https://sensirion.com/products/catalog/SGP41/) to learn more about the Sensirion SGP43 sensor.
 
@@ -155,12 +155,11 @@ You will find pinout schematics for recommended board models below:
 
    `File` ➔ `Examples` ➔ `Sensirion I2C SGP43` ➔ `exampleUsage`
 
-
-5. Click the `Upload` button in the Arduino IDE or `Sketch` ➔ `Upload`
-
 4. When the upload process has finished, open the `Serial Monitor` or `Serial
    Plotter` via the `Tools` menu to observe the measurement values. Note that
    the `Baud Rate` in the used tool has to be set to `115200 baud`.
+
+5. Click the `Upload` button in the Arduino IDE or `Sketch` ➔ `Upload`
 
 ## Contributing
 
