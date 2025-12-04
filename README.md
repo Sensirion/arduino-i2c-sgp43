@@ -56,7 +56,42 @@ The recommended voltage is 3.3V.
 
 You will find pinout schematics for recommended board models below:
 
+<details><summary>SparkFun ESP32-C6 Qwiic Pocket</summary>
+<p>
 
+Qwiic connection (no soldering):
+
+- The SparkFun ESP32-C6 Qwiic Pocket has a 4-pin Qwiic connector (JST-SH) that is wired to the I²C bus at 3.3V. The
+  SGP43 sensor uses I²C at address 0x59.
+- Simply plug a Qwiic cable between the board and the SGP43 eval kit. Power the board over USB-C. No additional wiring
+  is required.
+- If your SGP43 board exposes a STEMMA QT/Qwiic port, use a standard Qwiic-to-Qwiic cable. If it only exposes header
+  pins, use a Qwiic adapter cable to break out to 3.3V, GND, SDA and SCL.
+
+Notes:
+
+- The Pocket board provides the required pull-ups on the I²C lines.
+- The default Wire instance is used by this library; the Qwiic connector is on the default I²C pins, so no pin
+  configuration is needed in code.
+
+Arduino IDE board support (Espressif) and board selection:
+
+1) Install ESP32 boards by Espressif Systems
+    - Open Arduino IDE ➔ File ➔ Preferences ➔ Additional Boards Manager URLs and add:
+      https://espressif.github.io/arduino-esp32/package_esp32_index.json
+    - Then go to Tools ➔ Board ➔ Boards Manager…, search for “esp32” by “Espressif Systems” and click Install.
+
+2) Select the correct board
+    - Once you have installed the Espressif ESP32 board package, choose: Tools ➔ Board ➔ esp32 ➔ “SparkFun ESP32-C6
+      Qwiic Pocket”.
+    - Optionally you can also use the generic Espressif definition: Tools ➔ Board ➔ esp32 ➔ “ESP32C6 Dev Module”. This
+      works well for the examples in this library.
+
+After selecting the board, set the upload port under Tools ➔ Port, open File ➔ Examples ➔ Sensirion I2C SGP43 ➔
+exampleSGP43Classifier, and upload. Open Tools ➔ Serial Monitor at 115200 baud to see readings.
+
+</p>
+</details>
 
 <details><summary>Arduino Uno</summary>
 <p>
@@ -147,19 +182,30 @@ You will find pinout schematics for recommended board models below:
 
 ## Quick Start
 
+For details on using the **SEK-SGP43** evaluation board for machine learning-based smell detection, please see
+application note **GAS_AN_SGP43**.
+
 1. Install the libraries and dependencies according to [Installation of the library](#installation-of-the-library)
 
 2. Connect the SGP43 sensor to your Arduino as explained in [Connect the sensor](#connect-the-sensor)
 
-3. Open the `exampleUsage` sample project within the Arduino IDE:
+3. Open the `exampleSGP43Classifier` sample project within the Arduino IDE:
 
-   `File` ➔ `Examples` ➔ `Sensirion I2C SGP43` ➔ `exampleUsage`
+   `File` ➔ `Examples` ➔ `Sensirion I2C SGP43` ➔ `exampleSGP43Classifier`
 
-4. When the upload process has finished, open the `Serial Monitor` or `Serial
+4. Click the `Upload` button in the Arduino IDE or `Sketch` ➔ `Upload`
+
+5. When the upload process has finished, open the `Serial Monitor` or `Serial
    Plotter` via the `Tools` menu to observe the measurement values. Note that
    the `Baud Rate` in the used tool has to be set to `115200 baud`.
 
-5. Click the `Upload` button in the Arduino IDE or `Sketch` ➔ `Upload`
+You can now use the python_sgp43_classifier package to log and classify the measured
+values.
+Please make sure you close the Serial Monitor before running the classifier, otherwise it will block the
+serial communication.
+
+You can find the usage information for the Python SGP43
+classifier [here](examples/exampleSGP43Classifier/python_sgp43_classifier/README.md)
 
 ## Contributing
 
