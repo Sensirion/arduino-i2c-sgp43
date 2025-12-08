@@ -4,7 +4,7 @@ This is the Sensirion SGP43 library for Arduino allowing you to
 communicate with a SGP43 sensor
 over I²C.
 
-<img src="images/sensor_sgp43.png" width="226" alt="Image of a SGP43">
+<img src="images/sgp4x-evalkit.png" width="226" alt="Image of the SGP4x eval kit">
 
 Click [here](https://sensirion.com/products/catalog/SGP41/) to learn more about the Sensirion SGP43 sensor.
 
@@ -58,7 +58,10 @@ You will find pinout schematics for recommended board models below:
 
 <details><summary>SparkFun ESP32-C6 Qwiic Pocket</summary>
 <p>
+<img src="images/SparkFun-ESP32-C6-Qwiic-Pocket.png" width="300px" alt="A photo of the SparkFun ESP32-C6 Qwiic Pocket" >
+</p>
 
+<p>
 Qwiic connection (no soldering):
 
 - The SparkFun ESP32-C6 Qwiic Pocket has a 4-pin Qwiic connector (JST-SH) that is wired to the I²C bus at 3.3V. The
@@ -73,6 +76,8 @@ Notes:
 - The Pocket board provides the required pull-ups on the I²C lines.
 - The default Wire instance is used by this library; the Qwiic connector is on the default I²C pins, so no pin
   configuration is needed in code.
+
+<img src="images/sparkfun-pocket-with-sgp4x-evalkit.png" width="600px" alt="SparkFun ESP32-C6 Qwiic Pocket with SGP43 eval kit">
 
 Arduino IDE board support (Espressif) and board selection:
 
@@ -182,7 +187,7 @@ exampleSGP43Classifier, and upload. Open Tools ➔ Serial Monitor at 115200 baud
 
 ## Quick Start
 
-For details on using the **SEK-SGP43** evaluation board for machine learning-based smell detection, please see
+For details on using the **SEK-SGP4x** evaluation board for machine learning-based smell detection, please see
 application note **GAS_AN_SGP43**.
 
 1. Install the libraries and dependencies according to [Installation of the library](#installation-of-the-library)
