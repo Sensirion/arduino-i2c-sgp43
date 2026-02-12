@@ -40,9 +40,15 @@ Arguments:
 A new EDF file will be created when it first detects a new loop. Each time a new loop is started, the previous loop is
 added directly to the EDF file.
 
-The predicted category will be output in the console, along with the predictor values of all three predictors. If a decision
-for a category is uncertain, ??? is output. This is typically the case right after powering up the sensor or when changing
-from one category to another (e.g. when moving the sensor from air into a jar with coffee beans).
+The predicted category is printed to the console together with the output values of all three predictors.
+If the script cannot confidently determine a category, it outputs ???. This typically occurs immediately after powering
+up the sensor (during the initial blackout period) or when no category can be selected with a sufficient margin.
+The latter case also occurs during transitions between categories (for example, when moving the sensor from ambient air
+into a jar filled with coffee beans).
+
+A predictor value close to +1 indicates a strong match with the trained category, whereas a value close to -1 indicates
+no match. Therefore, if one of the three predictors shows a clearly positive value while the other two show negative
+values, it can be reliably assumed that the category associated with the positive predictor has been detected.
 
 ## Measurement script
 
