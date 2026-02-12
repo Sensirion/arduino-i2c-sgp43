@@ -161,9 +161,10 @@ class SerialConsoleParser:
         category_id = int(y_predicted.iloc[0, 0])
         predictors_sorted = sorted([predictors_output[c].iloc[0, 0] for c in classifier.categories], reverse=True)
         category = classifier.categories[category_id]
-        if (data.index[0] - self._epoch_utc_offset < PREDICTOR_DECISION_INITIAL_BLACKOUT_SECS or
-                predictors_sorted[0] - predictors_sorted[1] < PREDICTOR_DECISION_MARGIN or
-                category != self._last_predicted_category):
+        blackout_period = bool(data.index[0] - self._epoch_utc_offset < PREDICTOR_DECISION_INITIAL_BLACKOUT_SECS)
+        predictor_margin_insufficient = bool(predictors_sorted[0] - predictors_sorted[1] < PREDICTOR_DECISION_MARGIN)
+        reason_no_prediction = ""
+        if blackout_period or predictor_margin_insufficient or category != self._last_predicted_category:
             # No prediction:
             #   - we are still in initial blackout time of Arduino or
             #   - predictor margin is insufficient or
@@ -171,7 +172,13 @@ class SerialConsoleParser:
             self._last_predicted_category = category
             category = "???"
             category_id = -1
-        click.echo(f"Predicted category: {category} [{category_id}]")
+            if blackout_period:
+                reason_no_prediction = "==> initial blackout period"
+            elif predictor_margin_insufficient:
+                reason_no_prediction = "==> predictor margin insufficient"
+            else:
+                reason_no_prediction = "==> waiting for confirmation"
+        click.echo(f"Predicted category: {category} [{category_id}] {reason_no_prediction}")
         for category in classifier.categories:
             click.echo(f"    {category:10s}: {predictors_output[category].iloc[0, 0]:7.4f}")
 
