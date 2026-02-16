@@ -3,7 +3,7 @@
 This script allows you to convert the serial output from the Arduino into an EDF file which can be read using Sensirion's free DataViewer software.
 DataViewer is included when installing [ControlCenter](https://sensirion.com/products/sensor-evaluation/control-center).
 
-This script also allows you to apply the provided model to the live output. The provided model can detect the present of banana or coffee beans scent.
+This script also allows you to apply the provided model to the live output. The provided model can detect the presence of banana or coffee beans scent.
 
 ## Get started
 To get started please refer to the [README.md in the parent folder](../README.md). You will find a complete guide that takes you through the complete process from the wiring to the prediction model

@@ -1,14 +1,14 @@
 # ML-Based Classifier Example
 
-This guide is about the avanced usage example of the **SEK-SGP4x** where it can be used for machine learning-based smell detection. 
+This guide is about the advanced usage example of the **SEK-SGP4x** where it can be used for machine learning-based smell detection. 
 Please refer to the associated application note **GAS_AN_SGP43**.
 
 ## Get started
 This example is using 2 different scripts:
-- An arduino sketch to run on your microcontroller
+- An Arduino sketch to run on your microcontroller
 - A python script to run on your computer
 
-The Arduino sketch executes the temperature ramps and return the resulting measurement using serial to the computer.
+The Arduino sketch executes the temperature ramps and returns the resulting measurement using serial to the computer.
 From there, the python script can simply log the measurements to a file or run the example model prediction.
 
 
@@ -36,7 +36,7 @@ You can now use the python script (located in the `python_sgp43_classifier` fold
 
 This script converts the serial output from the Arduino measurement into an EDF file which can be read by Sensirion's DataViewer. DataViewer is included when installing [ControlCenter](https://sensirion.com/products/sensor-evaluation/control-center).
 
-In this step by step guide, we will use the provided model that can detect the present of banana or coffee beans scent.
+In this step by step guide, we will use the provided model that can detect the presence of banana or coffee beans scent.
 
 > [!IMPORTANT]
 > Please make sure you close the Serial Monitor before running the classifier, otherwise it will block the serial communication.
