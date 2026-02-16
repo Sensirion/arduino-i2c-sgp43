@@ -185,32 +185,10 @@ exampleSGP43Classifier, and upload. Open Tools ➔ Serial Monitor at 115200 baud
 </p>
 </details>
 
-## Quick Start
+## ML-based smell detection
 
-For details on using the **SEK-SGP4x** evaluation board for machine learning-based smell detection, please see
-application note **GAS_AN_SGP43**.
-
-1. Install the libraries and dependencies according to [Installation of the library](#installation-of-the-library)
-
-2. Connect the SGP43 sensor to your Arduino as explained in [Connect the sensor](#connect-the-sensor)
-
-3. Open the `exampleSGP43Classifier` sample project within the Arduino IDE:
-
-   `File` ➔ `Examples` ➔ `Sensirion I2C SGP43` ➔ `exampleSGP43Classifier`
-
-4. Click the `Upload` button in the Arduino IDE or `Sketch` ➔ `Upload`
-
-5. When the upload process has finished, open the `Serial Monitor` or `Serial
-   Plotter` via the `Tools` menu to observe the measurement values. Note that
-   the `Baud Rate` in the used tool has to be set to `115200 baud`.
-
-You can now use the python_sgp43_classifier package to log and classify the measured
-values.
-Please make sure you close the Serial Monitor before running the classifier, otherwise it will block the
-serial communication.
-
-You can find the usage information for the Python SGP43
-classifier [here](examples/exampleSGP43Classifier/python_sgp43_classifier/README.md)
+For instructions on using the **SEK-SGP4x** evaluation board for machine learning-based smell detection, please read
+application note **GAS_AN_SGP43** in combination with the [documentation of the dedicated example](./examples/exampleSGP43Classifier/README.md).
 
 ## Contributing
 
